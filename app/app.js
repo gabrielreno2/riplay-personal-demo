@@ -377,9 +377,37 @@
     document.title = 'RIPLAY-Personal-' + (reg || 'demo');
     window.print();
   });
-  window.addEventListener('afterprint', function () { document.title = originalTitle; });
+  // ---------------------------------------- bersihkan layar setelah cetak
+  // Dicatat saat dialog cetak dibuka: apakah yang dicetak dokumen yang valid?
+  // Ctrl+P tanpa pratinjau (yang tercetak hanya pesan penolakan) TIDAK
+  // mengosongkan form, supaya isian admin yang belum selesai tidak hilang.
+  var printingValidDoc = false;
+  window.addEventListener('beforeprint', function () {
+    printingValidDoc = document.body.classList.contains('has-doc');
+  });
+  window.addEventListener('afterprint', function () {
+    document.title = originalTitle;
+    if (!printingValidDoc) return;
+    printingValidDoc = false;
+    resetAll();
+    showNotice('Data nasabah sudah dibersihkan dari layar.');
+    window.scrollTo(0, 0);
+  });
 
-  btnReset.addEventListener('click', resetAll);
+  var noticeEl = document.getElementById('notice');
+  function showNotice(text) {
+    noticeEl.textContent = text;
+    noticeEl.hidden = false;
+  }
+  function hideNotice() {
+    noticeEl.hidden = true;
+    noticeEl.textContent = '';
+  }
+  // Pesan hilang begitu admin mulai mengisi dokumen berikutnya.
+  form.addEventListener('input', hideNotice);
+  form.addEventListener('change', hideNotice);
+
+  btnReset.addEventListener('click', function () { hideNotice(); resetAll(); });
 
   // Selalu mulai kosong, termasuk saat halaman dipulihkan dari cache tombol Back.
   window.addEventListener('pageshow', resetAll);

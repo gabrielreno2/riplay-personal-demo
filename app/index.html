@@ -26,6 +26,8 @@
       Gunakan nama, NIK, alamat, dan nomor telepon fiktif. Tidak ada data yang disimpan atau dikirim.
     </div>
 
+    <div id="notice" class="alert alert-ok" role="status" hidden></div>
+
     <form id="form" autocomplete="off" novalidate>
       <fieldset>
         <legend>Dokumen</legend>
@@ -43,16 +45,16 @@
         <legend>Data nasabah (dummy)</legend>
         <div class="grid">
           <label>Nama lengkap
-            <input name="nama" type="text" maxlength="100" required spellcheck="false">
+            <input name="nama" type="text" autocomplete="off" maxlength="100" required spellcheck="false">
           </label>
           <label>NIK (16 digit)
-            <input name="nik" type="text" inputmode="numeric" maxlength="16" required spellcheck="false">
+            <input name="nik" type="text" autocomplete="off" inputmode="numeric" maxlength="16" required spellcheck="false">
           </label>
           <label class="span-2">Alamat
-            <input name="alamat" type="text" maxlength="200" required spellcheck="false">
+            <input name="alamat" type="text" autocomplete="off" maxlength="200" required spellcheck="false">
           </label>
           <label>Nomor HP
-            <input name="hp" type="text" inputmode="tel" maxlength="16" required spellcheck="false">
+            <input name="hp" type="text" autocomplete="off" inputmode="tel" maxlength="16" required spellcheck="false">
           </label>
         </div>
       </fieldset>

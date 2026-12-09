@@ -1,6 +1,6 @@
 # Spesifikasi — Generator RIPLAY Personal KPM (Aplikasi Demo)
 
-Versi 1.1 · 9 Desember 2026 (DP Rupiah/Persen 10–30%, pokok otomatis, pemisah ribuan saat diketik)
+Versi 1.2 · 9 Desember 2026 (v1.1: DP Rupiah/Persen 10–30%, pokok otomatis, pemisah ribuan; v1.2: autofill mati di data nasabah, pembersihan otomatis setelah cetak)
 
 ## 1. Tujuan dan batasan
 
@@ -10,7 +10,7 @@ Aplikasi web statis yang menyusun **RIPLAY Personal** untuk satu produk demo, ya
 
 1. **Demo publik.** Aplikasi tidak memuat logika atau tarif internal apa pun: tanpa refund dealer, cashback, komisi PIC, All In, tarif asuransi, maupun konversi harga.
 2. **Tanpa data internal.** Tidak ada angka, tarif, atau teks dari dokumen internal perusahaan di dalam kode, test, atau dokumentasi. Semua angka contoh adalah dummy.
-3. **Tanpa penyimpanan dan pengiriman.** Tidak memakai localStorage, sessionStorage, cookie, maupun server. Content-Security-Policy memblokir semua permintaan jaringan (`connect-src 'none'`, `form-action 'none'`). Form selalu kosong saat halaman dibuka, termasuk saat dipulihkan lewat tombol Back.
+3. **Tanpa penyimpanan dan pengiriman.** Tidak memakai localStorage, sessionStorage, cookie, maupun server. Content-Security-Policy memblokir semua permintaan jaringan (`connect-src 'none'`, `form-action 'none'`). Form selalu kosong saat halaman dibuka, termasuk saat dipulihkan lewat tombol Back. Autofill browser dimatikan (`autocomplete="off"` pada form serta kolom nama, NIK, alamat, dan nomor HP); browser tertentu bisa mengabaikannya, jadi ini lapisan tambahan, bukan jaminan. Setelah dokumen dicetak, layar dibersihkan otomatis (§4).
 4. **Identitas fiktif.** Penerbit yang tercetak adalah "PT Contoh Pembiayaan (nama fiktif — demo)". Setiap halaman PDF memuat watermark "DEMO – BUKAN DOKUMEN RESMI".
 
 **Sengaja belum dibuat:** penilaian risiko APU PPT, risk register dan gap analysis, persetujuan digital, database, register nomor otomatis, produk selain KPM, serta hitung ganda dan input ganda.
@@ -84,6 +84,9 @@ Notasi: P = pokok, n = tenor (bulan), r = bunga efektif per tahun ÷ 12.
 - **Setiap perubahan isian menghapus pratinjau** dan menonaktifkan tombol cetak, sehingga angka basi tidak bisa tercetak.
 - Kalau admin menekan Ctrl+P tanpa pratinjau valid, yang tercetak hanya pesan penolakan.
 - Teks yang diketik admin dimasukkan ke dokumen sebagai teks biasa (bukan HTML).
+- **Pembersihan setelah cetak.** Saat event `beforeprint`, aplikasi mencatat apakah ada pratinjau yang valid. Saat `afterprint`, kalau yang dicetak memang dokumen valid, seluruh form dikosongkan: data nasabah, term, biaya, nomor register, mode DP kembali ke Rupiah, dan tanggal kembali ke hari ini. Pratinjau dihapus, tombol cetak dinonaktifkan, judul tab dikembalikan, dan muncul pesan **"Data nasabah sudah dibersihkan dari layar."** Pesan hilang begitu admin mulai mengisi lagi.
+  - `afterprint` juga terpicu saat dialog **dibatalkan**, jadi pembatalan pun mengosongkan layar. Ini disengaja: lebih aman menghapus terlalu cepat daripada meninggalkan data di layar.
+  - Ctrl+P **tanpa** pratinjau valid (yang tercetak hanya pesan penolakan) **tidak** mengosongkan form, supaya isian yang belum selesai tidak hilang.
 
 ## 5. Pengujian
 
@@ -94,6 +97,7 @@ Notasi: P = pokok, n = tenor (bulan), r = bunga efektif per tahun ÷ 12.
 | Unit — penolakan | DP rupiah 0 / Rp1 di bawah 10% / Rp1 di atas 30% / = harga; DP persen < 10, > 30, 3 desimal; pokok hasil hitung di luar rentang; cek silang pokok; bunga 0% / < 1% / > 36% / 5 desimal; tenor tidak valid; nilai negatif/desimal; harga 0 atau > 15 digit | idem |
 | Unit — DP & format | DP persen → rupiah (termasuk tepat .5), rentang DP rupiah (ceil/floor), format ribuan saat diketik termasuk posisi kursor | idem |
 | Properti | 3.000 input acak dalam rentang valid: angsuran kelipatan Rp1.000, invarian, pengaman, pembanding PMT floating point | idem |
+| Browser | Autofill mati di 4 kolom data nasabah; pembersihan setelah cetak (semua kolom, mode DP, pratinjau, tombol, judul, pesan); Ctrl+P tanpa pratinjau tidak menghapus isian; tidak ada sisa data nasabah di dokumen berikutnya; regresi pratinjau basi. Dialog cetak ditiru dengan memicu `beforeprint`/`afterprint`. Dilewati jika Playwright tidak terpasang | `tests/browser.test.cjs` |
 | End-to-end | 10 test case dari matriks pemilik template; hasil yang diharapkan diisi dari Excel | `tests/cases.json`, `tests/TEST-CASES.md` |
 
 **Invarian di setiap perhitungan** (juga dicek saat runtime; kalau gagal, dokumen tidak dibuat):
@@ -101,4 +105,4 @@ Notasi: P = pokok, n = tenor (bulan), r = bunga efektif per tahun ÷ 12.
 - sisa pokok akhir = Rp0;
 - total pembayaran keseluruhan = DP + biaya + premi + A × (n − 1) + angsuran terakhir.
 
-Jalankan: `node --test tests/*.test.cjs` (Node 18+, tanpa dependensi).
+Jalankan: `node --test tests/*.test.cjs` (Node 18+). Test hitung tanpa dependensi; test browser butuh Playwright dan dilewati jika tidak tersedia. Di CI (GitHub Actions) Playwright dipasang sehingga semua test berjalan sebelum deploy.

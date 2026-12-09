@@ -42,6 +42,7 @@ body {
 .alert { padding: 12px 14px; border-radius: 6px; margin: 12px 0; }
 .alert-danger { background: var(--danger-bg); color: var(--danger-ink); border: 2px solid var(--danger-ink); }
 .alert-danger strong { display: block; font-size: 1.05rem; margin-bottom: 2px; }
+.alert-ok { background: #e8f5ec; color: #1d5b32; border: 1px solid #9fd1ae; font-weight: 600; }
 .alert-warn { background: var(--warn-bg); color: var(--warn-ink); border: 1px solid #e3c87a; }
 .alert-warn ul { margin: 6px 0 0; padding-left: 20px; }
 

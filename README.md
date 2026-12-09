@@ -12,6 +12,8 @@ Aplikasi web statis untuk menyusun **RIPLAY Personal** produk demo KPM (Kepemili
   - Seluruh proses berjalan di browser. Tidak ada server, database, localStorage, sessionStorage, maupun cookie.
   - Content-Security-Policy memblokir semua permintaan jaringan (`connect-src 'none'`, `form-action 'none'`).
   - Form selalu kosong saat halaman dibuka atau di-refresh.
+  - Autofill browser dimatikan (`autocomplete="off"`) pada kolom nama, NIK, alamat, dan nomor HP. Beberapa browser bisa saja mengabaikan atribut ini, jadi anggap ini lapisan tambahan, bukan jaminan.
+  - **Setelah dialog cetak/simpan PDF ditutup, form dan pratinjau dikosongkan otomatis**, lalu muncul pesan "Data nasabah sudah dibersihkan dari layar."
   - Setiap perubahan isian menghapus pratinjau, sehingga angka basi tidak bisa tercetak.
 
 ## Cara membuka
@@ -24,13 +26,20 @@ Aplikasi web statis untuk menyusun **RIPLAY Personal** produk demo KPM (Kepemili
 
 ## Cara menjalankan test
 
-Butuh Node.js 18 atau lebih baru, tanpa dependensi tambahan.
+Butuh Node.js 18 atau lebih baru. Test hitung tidak butuh dependensi. Test browser memakai Playwright dan **otomatis dilewati** kalau Playwright tidak terpasang. Untuk menjalankannya secara lokal:
+
+```bash
+npm install --no-save playwright && npx playwright install chromium
+```
+
+Perintah test:
 
 ```bash
 node --test tests/*.test.cjs
 ```
 
 - **Unit test:** pembulatan (termasuk nilai persis kelipatan Rp1.000 dan titik .5), parsing, validasi/penolakan input, serta 3.000 input acak untuk invarian.
+- **Test browser** (`tests/browser.test.cjs`): autofill mati di kolom data nasabah; form dan pratinjau kosong setelah cetak; Ctrl+P tanpa pratinjau tidak menghapus isian; tidak ada sisa data nasabah di dokumen berikutnya.
 - **10 test case end-to-end:** `tests/cases.json`, dengan tabel input di `tests/TEST-CASES.md`. Hasil yang diharapkan diisi dari Excel (`ROUNDUP(PMT)` dan `ROUND`), dihitung terpisah dari kode. Selama belum diisi, test hanya memeriksa validasi dan invarian.
 
 ## Langkah mencetak PDF
@@ -46,7 +55,7 @@ node --test tests/*.test.cjs
    - Ukuran kertas: **A4**.
    - **Matikan "Headers and footers"**. Kalau dibiarkan menyala, browser menambahkan URL atau path file ke kaki halaman.
    - **Aktifkan "Background graphics"** supaya warna judul bagian ikut tercetak.
-6. Klik **Kosongkan semua** sebelum menyusun dokumen berikutnya.
+6. Setelah dialog cetak ditutup, **form dan pratinjau dikosongkan otomatis**. Ini juga terjadi kalau dialog dibatalkan, jadi buat pratinjau ulang bila perlu. Tombol **Kosongkan semua** tetap tersedia kapan saja.
 
 ## Struktur
 
