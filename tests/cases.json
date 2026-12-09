@@ -1,0 +1,261 @@
+{
+  "_petunjuk": [
+    "Input 10 test case end-to-end (angka dummy). Isi blok 'expected' dari Excel:",
+    "  angsuran          = ROUNDUP(PMT(bunga/12, tenor, -pokok), -3)",
+    "  bunga per baris   = ROUND(sisa * bunga/12, 0); pokok = angsuran - bunga; angsuran terakhir = sisa + bunga terakhir",
+    "  angsuranTerakhir, totalBunga, totalAngsuran, totalDP, totalKeseluruhan sesuai docs/SPESIFIKASI.md",
+    "Selama 'expected' bernilai null, test hanya memeriksa validasi dan invarian (bukan angka).",
+    "Isi angka sebagai string rupiah bulat tanpa titik, contoh: \"7050000\".",
+    "Jika hasil eksak berbeda dari Excel di kasus .5, acuan = hitungan eksak; catat di 'catatanSelisih'."
+  ],
+  "cases": [
+    {
+      "id": "TC01",
+      "kategori": "Normal",
+      "input": {
+        "harga": "285000000",
+        "dp": "57000000",
+        "pokok": "228000000",
+        "bunga": "14,75",
+        "tenor": 36,
+        "provisi": "4560000",
+        "administrasi": "2500000",
+        "fidusia": "350000",
+        "premi": "9875000"
+      },
+      "expected": {
+        "angsuran": "7876000",
+        "angsuranTerakhir": "7867475",
+        "totalBunga": "55527475",
+        "totalAngsuran": "283527475",
+        "totalDP": "74285000",
+        "totalKeseluruhan": "357812475"
+      },
+      "catatanSelisih": null
+    },
+    {
+      "id": "TC02",
+      "kategori": "Normal",
+      "input": {
+        "harga": "178500000",
+        "dp": "26775000",
+        "pokok": "151725000",
+        "bunga": "11,25",
+        "tenor": 48,
+        "provisi": "1517250",
+        "administrasi": "2000000",
+        "fidusia": "250000",
+        "premi": "7140000"
+      },
+      "expected": {
+        "angsuran": "3940000",
+        "angsuranTerakhir": "3931440",
+        "totalBunga": "37386440",
+        "totalAngsuran": "189111440",
+        "totalDP": "37682250",
+        "totalKeseluruhan": "226793690"
+      },
+      "catatanSelisih": null
+    },
+    {
+      "id": "TC03",
+      "kategori": "Tenor minimum (12 bulan)",
+      "input": {
+        "harga": "132000000",
+        "dp": "33000000",
+        "pokok": "99000000",
+        "bunga": "9,5",
+        "tenor": 12,
+        "provisi": "990000",
+        "administrasi": "1500000",
+        "fidusia": "150000",
+        "premi": "2640000"
+      },
+      "expected": {
+        "angsuran": "8681000",
+        "angsuranTerakhir": "8676836",
+        "totalBunga": "5167836",
+        "totalAngsuran": "104167836",
+        "totalDP": "38280000",
+        "totalKeseluruhan": "142447836"
+      },
+      "catatanSelisih": null
+    },
+    {
+      "id": "TC04",
+      "kategori": "Tenor maksimum (60 bulan)",
+      "input": {
+        "harga": "520000000",
+        "dp": "104000000",
+        "pokok": "416000000",
+        "bunga": "17,85",
+        "tenor": 60,
+        "provisi": "8320000",
+        "administrasi": "3000000",
+        "fidusia": "600000",
+        "premi": "28600000"
+      },
+      "expected": {
+        "angsuran": "10530000",
+        "angsuranTerakhir": "10506017",
+        "totalBunga": "215776017",
+        "totalAngsuran": "631776017",
+        "totalDP": "144520000",
+        "totalKeseluruhan": "776296017"
+      },
+      "catatanSelisih": null
+    },
+    {
+      "id": "TC05",
+      "kategori": "Pokok minimum (Rp10.000.000)",
+      "input": {
+        "harga": "12500000",
+        "dp": "2500000",
+        "pokok": "10000000",
+        "bunga": "24",
+        "tenor": 60,
+        "provisi": "200000",
+        "administrasi": "500000",
+        "fidusia": "50000",
+        "premi": "375000"
+      },
+      "expected": {
+        "angsuran": "288000",
+        "angsuranTerakhir": "251478",
+        "totalBunga": "7243478",
+        "totalAngsuran": "17243478",
+        "totalDP": "3625000",
+        "totalKeseluruhan": "20868478"
+      },
+      "catatanSelisih": null
+    },
+    {
+      "id": "TC06",
+      "kategori": "Pokok maksimum (Rp10.000.000.000)",
+      "input": {
+        "harga": "12000000000",
+        "dp": "2000000000",
+        "pokok": "10000000000",
+        "bunga": "13,4567",
+        "tenor": 48,
+        "provisi": "100000000",
+        "administrasi": "7500000",
+        "fidusia": "2500000",
+        "premi": "186000000"
+      },
+      "expected": {
+        "angsuran": "270548000",
+        "angsuranTerakhir": "270498769",
+        "totalBunga": "2986254769",
+        "totalAngsuran": "12986254769",
+        "totalDP": "2296000000",
+        "totalKeseluruhan": "15282254769"
+      },
+      "catatanSelisih": null
+    },
+    {
+      "id": "TC07",
+      "kategori": "Biaya opsional: semua biaya dan premi 0",
+      "input": {
+        "harga": "210000000",
+        "dp": "42000000",
+        "pokok": "168000000",
+        "bunga": "15,5",
+        "tenor": 24,
+        "provisi": "0",
+        "administrasi": "0",
+        "fidusia": "0",
+        "premi": "0"
+      },
+      "expected": {
+        "angsuran": "8186000",
+        "angsuranTerakhir": "8178269",
+        "totalBunga": "28456269",
+        "totalAngsuran": "196456269",
+        "totalDP": "42000000",
+        "totalKeseluruhan": "238456269"
+      },
+      "catatanSelisih": null
+    },
+    {
+      "id": "TC08",
+      "kategori": "Biaya opsional: sebagian 0, DP 0",
+      "input": {
+        "harga": "345600000",
+        "dp": "0",
+        "pokok": "345600000",
+        "bunga": "12,8",
+        "tenor": 36,
+        "provisi": "0",
+        "administrasi": "1750000",
+        "fidusia": "0",
+        "premi": "11230000"
+      },
+      "expected": {
+        "angsuran": "11612000",
+        "angsuranTerakhir": "11584321",
+        "totalBunga": "72404321",
+        "totalAngsuran": "418004321",
+        "totalDP": "12980000",
+        "totalKeseluruhan": "430984321"
+      },
+      "catatanSelisih": null
+    },
+    {
+      "id": "TC09",
+      "kategori": "Kombinasi batas: bunga 1%, pokok maksimum, tenor 12",
+      "input": {
+        "harga": "10250000000",
+        "dp": "250000000",
+        "pokok": "10000000000",
+        "bunga": "1",
+        "tenor": 12,
+        "provisi": "0",
+        "administrasi": "0",
+        "fidusia": "0",
+        "premi": "1"
+      },
+      "expected": {
+        "angsuran": "837855000",
+        "angsuranTerakhir": "837844338",
+        "totalBunga": "54249338",
+        "totalAngsuran": "10054249338",
+        "totalDP": "250000001",
+        "totalKeseluruhan": "10304249339"
+      },
+      "catatanSelisih": null
+    },
+    {
+      "id": "TC10",
+      "kategori": "Kombinasi batas: bunga 36%, pokok minimum, tenor 60",
+      "input": {
+        "harga": "10000000",
+        "dp": "0",
+        "pokok": "10000000",
+        "bunga": "36",
+        "tenor": 60,
+        "provisi": "0",
+        "administrasi": "0",
+        "fidusia": "0",
+        "premi": "0"
+      },
+      "expected": {
+        "angsuran": "362000",
+        "angsuranTerakhir": "252685",
+        "totalBunga": "11610685",
+        "totalAngsuran": "21610685",
+        "totalDP": "0",
+        "totalKeseluruhan": "21610685"
+      },
+      "catatanSelisih": null
+    }
+  ],
+  "_templateExpected": {
+    "angsuran": "",
+    "angsuranTerakhir": "",
+    "totalBunga": "",
+    "totalAngsuran": "",
+    "totalDP": "",
+    "totalKeseluruhan": ""
+  }
+}

@@ -1,0 +1,147 @@
+/* RIPLAY Personal — Demo. Satu stylesheet untuk layar dan cetak (A4). */
+:root {
+  --ink: #1b1f24;
+  --muted: #5b6470;
+  --line: #c9d0d8;
+  --soft: #f3f5f7;
+  --accent: #1f4e79;
+  --danger-bg: #fdecec;
+  --danger-ink: #8a1c1c;
+  --warn-bg: #fff6e0;
+  --warn-ink: #6b4a00;
+}
+
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+  color: var(--ink);
+  background: #e9edf1;
+  line-height: 1.45;
+}
+
+/* ------------------------------------------------------------ layar admin */
+.admin {
+  max-width: 920px;
+  margin: 24px auto;
+  padding: 24px 28px;
+  background: #fff;
+  border-radius: 10px;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, .08);
+}
+
+.app-header h1 { margin: 0 0 4px; font-size: 1.35rem; }
+.app-header .sub { margin: 0 0 16px; color: var(--muted); }
+.badge {
+  display: inline-block; padding: 2px 8px; margin-left: 6px; border-radius: 4px;
+  background: var(--danger-ink); color: #fff; font-size: .75rem; vertical-align: middle;
+}
+
+.alert { padding: 12px 14px; border-radius: 6px; margin: 12px 0; }
+.alert-danger { background: var(--danger-bg); color: var(--danger-ink); border: 2px solid var(--danger-ink); }
+.alert-danger strong { display: block; font-size: 1.05rem; margin-bottom: 2px; }
+.alert-warn { background: var(--warn-bg); color: var(--warn-ink); border: 1px solid #e3c87a; }
+.alert-warn ul { margin: 6px 0 0; padding-left: 20px; }
+
+fieldset { border: 1px solid var(--line); border-radius: 8px; margin: 16px 0; padding: 12px 16px 16px; }
+legend { font-weight: 600; padding: 0 6px; }
+
+.grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px 18px; }
+.span-2 { grid-column: span 2; }
+@media (max-width: 640px) { .grid { grid-template-columns: 1fr; } .span-2 { grid-column: auto; } }
+
+label { display: flex; flex-direction: column; gap: 4px; font-size: .92rem; font-weight: 500; }
+input, select {
+  font: inherit; padding: 8px 10px; border: 1px solid var(--line); border-radius: 6px; background: #fff;
+}
+input:focus, select:focus { outline: 2px solid var(--accent); outline-offset: 1px; }
+[aria-invalid="true"] { border-color: var(--danger-ink); background: var(--danger-bg); }
+.hint { color: var(--muted); font-size: .82rem; font-weight: 400; margin: 0 0 8px; }
+label .hint { margin: 0; }
+.field-error { color: var(--danger-ink); font-size: .82rem; font-weight: 500; }
+
+.actions { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 8px; }
+.btn {
+  font: inherit; padding: 9px 16px; border-radius: 6px; border: 1px solid var(--accent);
+  background: #fff; color: var(--accent); cursor: pointer;
+}
+.btn-primary { background: var(--accent); color: #fff; }
+.btn-ghost { border-color: var(--line); color: var(--muted); }
+.btn:disabled { opacity: .45; cursor: not-allowed; }
+
+/* -------------------------------------------------------------- dokumen */
+.doc-wrap { max-width: 920px; margin: 0 auto 40px; }
+.doc {
+  background: #fff;
+  padding: 18mm 16mm;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, .12);
+  font-size: 10pt;
+}
+
+.doc-head { border-bottom: 2px solid var(--accent); padding-bottom: 8px; margin-bottom: 10px; }
+.doc-title { text-align: center; margin-bottom: 8px; }
+.doc-title .t1 { font-weight: 700; font-size: 12pt; color: var(--accent); }
+.doc-title .t2 { font-weight: 700; font-size: 11pt; letter-spacing: .08em; }
+
+.doc-section { margin: 10px 0 12px; break-inside: avoid; }
+.doc-section h2 {
+  font-size: 10.5pt; margin: 0 0 4px; padding: 3px 8px; background: var(--accent); color: #fff;
+}
+
+table { border-collapse: collapse; width: 100%; }
+.kv th, .kv td { border: 1px solid var(--line); padding: 4px 8px; vertical-align: top; text-align: left; }
+.kv th { width: 38%; background: var(--soft); font-weight: 600; }
+.kv.compact th, .kv.compact td { padding: 2px 8px; }
+.kv tr.total th, .kv tr.total td { font-weight: 700; border-top: 2px solid var(--ink); }
+.kv tr.em td { font-weight: 700; }
+.kv td { font-variant-numeric: tabular-nums; }
+
+.schedule th, .schedule td {
+  border: 1px solid var(--line); padding: 2px 6px; text-align: right; font-variant-numeric: tabular-nums;
+}
+.schedule th:first-child, .schedule td:first-child { text-align: center; width: 8%; }
+.schedule thead th, .schedule tfoot th { background: var(--soft); }
+.schedule tfoot th { font-weight: 700; }
+.doc-section:has(.schedule) { break-inside: auto; }
+
+.foot { font-size: 8.5pt; color: var(--muted); margin: 3px 0 0; }
+.notes { margin: 4px 0 0; padding-left: 18px; }
+.notes li { margin-bottom: 3px; }
+.doc-foot { margin-top: 14px; padding-top: 6px; border-top: 1px solid var(--line); font-size: 8pt; color: var(--muted); text-align: center; }
+
+/* Watermark: terlihat di pratinjau dan di setiap halaman cetak */
+.watermark { display: none; }
+body.has-doc .watermark {
+  position: fixed; inset: 0;
+  pointer-events: none; z-index: 10;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 30pt; font-weight: 800; color: rgba(160, 20, 20, .12);
+  transform: rotate(-30deg); white-space: nowrap;
+}
+
+.print-blocker { display: none; }
+
+/* ---------------------------------------------------------------- cetak */
+@page { size: A4; margin: 12mm 12mm 14mm; }
+
+@media print {
+  body { background: #fff; }
+  .no-print { display: none !important; }
+  .doc-wrap { max-width: none; margin: 0; }
+  .doc { box-shadow: none; padding: 0; }
+  .schedule thead { display: table-header-group; }
+  /* Baris Total hanya di akhir tabel, tidak diulang di setiap halaman. */
+  .schedule tfoot { display: table-row-group; }
+  .schedule tr { break-inside: avoid; }
+  .doc-section h2, .kv th, .schedule thead th, .schedule tfoot th {
+    -webkit-print-color-adjust: exact; print-color-adjust: exact;
+  }
+  .watermark { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+
+  /* Tanpa pratinjau yang valid, yang tercetak hanya pesan penolakan. */
+  body:not(.has-doc) .doc-wrap { display: none !important; }
+  body:not(.has-doc) .print-blocker {
+    display: block; padding: 40mm 10mm; text-align: center; font-size: 14pt;
+  }
+}

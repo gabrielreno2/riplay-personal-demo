@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <!-- Tidak ada permintaan jaringan: hanya file lokal folder ini yang boleh dimuat. -->
+  <meta http-equiv="Content-Security-Policy"
+        content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self'; connect-src 'none'; form-action 'none'; base-uri 'none'; object-src 'none'">
+  <meta name="referrer" content="no-referrer">
+  <meta name="robots" content="noindex">
+  <title>RIPLAY Personal KPM — Aplikasi Demo</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div class="watermark" aria-hidden="true">DEMO – BUKAN DOKUMEN RESMI</div>
+
+  <!-- ============================ LAYAR ADMIN ============================ -->
+  <main class="admin no-print" id="admin">
+    <header class="app-header">
+      <h1>Generator RIPLAY Personal — KPM <span class="badge">DEMO</span></h1>
+      <p class="sub">Semua perhitungan berjalan di browser ini. Tidak ada data yang disimpan atau dikirim.</p>
+    </header>
+
+    <div class="alert alert-danger" role="alert">
+      <strong>Jangan isi data asli. Aplikasi ini hanya demo.</strong>
+      Gunakan nama, NIK, alamat, dan nomor telepon fiktif. Tidak ada data yang disimpan atau dikirim.
+    </div>
+
+    <form id="form" autocomplete="off" novalidate>
+      <fieldset>
+        <legend>Dokumen</legend>
+        <div class="grid">
+          <label>Nomor register
+            <input name="register" type="text" maxlength="60" required spellcheck="false">
+          </label>
+          <label>Tanggal dokumen
+            <input name="tanggal" type="date" required>
+          </label>
+        </div>
+      </fieldset>
+
+      <fieldset>
+        <legend>Data nasabah (dummy)</legend>
+        <div class="grid">
+          <label>Nama lengkap
+            <input name="nama" type="text" maxlength="100" required spellcheck="false">
+          </label>
+          <label>NIK (16 digit)
+            <input name="nik" type="text" inputmode="numeric" maxlength="16" required spellcheck="false">
+          </label>
+          <label class="span-2">Alamat
+            <input name="alamat" type="text" maxlength="200" required spellcheck="false">
+          </label>
+          <label>Nomor HP
+            <input name="hp" type="text" inputmode="tel" maxlength="16" required spellcheck="false">
+          </label>
+        </div>
+      </fieldset>
+
+      <fieldset>
+        <legend>Term pembiayaan final</legend>
+        <p class="hint">Isi angka final yang sudah disetujui. Rupiah bulat, boleh memakai titik pemisah ribuan.</p>
+        <div class="grid">
+          <label>Harga kendaraan (Rp)
+            <input name="harga" type="text" inputmode="numeric" required>
+          </label>
+          <label>Uang muka / DP (Rp)
+            <input name="dp" type="text" inputmode="numeric" required>
+          </label>
+          <label>Pokok pembiayaan (Rp)
+            <input name="pokok" type="text" inputmode="numeric" required>
+            <small class="hint">Harus = harga − DP. Rp10.000.000 s.d. Rp10.000.000.000.</small>
+          </label>
+          <label>Suku bunga efektif (% per tahun)
+            <input name="bunga" type="text" inputmode="decimal" required>
+            <small class="hint">1 s.d. 36, maksimal 4 desimal (contoh: 14,75).</small>
+          </label>
+          <label>Tenor
+            <select name="tenor" required>
+              <option value="">— pilih —</option>
+              <option value="12">12 bulan</option>
+              <option value="24">24 bulan</option>
+              <option value="36">36 bulan</option>
+              <option value="48">48 bulan</option>
+              <option value="60">60 bulan</option>
+            </select>
+          </label>
+        </div>
+      </fieldset>
+
+      <fieldset>
+        <legend>Biaya dan premi (dibayar di awal)</legend>
+        <p class="hint">Isi 0 jika tidak dikenakan.</p>
+        <div class="grid">
+          <label>Biaya provisi (Rp)
+            <input name="provisi" type="text" inputmode="numeric" required>
+          </label>
+          <label>Biaya administrasi (Rp)
+            <input name="administrasi" type="text" inputmode="numeric" required>
+          </label>
+          <label>Biaya Fidusia (Rp)
+            <input name="fidusia" type="text" inputmode="numeric" required>
+          </label>
+          <label>Premi asuransi kendaraan (Rp)
+            <input name="premi" type="text" inputmode="numeric" required>
+          </label>
+        </div>
+      </fieldset>
+
+      <div id="form-errors" class="alert alert-warn" role="alert" hidden></div>
+
+      <div class="actions">
+        <button type="submit" class="btn btn-primary">Buat pratinjau</button>
+        <button type="button" class="btn" id="btn-print" disabled>Cetak / Simpan PDF</button>
+        <button type="button" class="btn btn-ghost" id="btn-reset">Kosongkan semua</button>
+      </div>
+      <p class="hint" id="status" aria-live="polite">Pratinjau belum dibuat.</p>
+    </form>
+  </main>
+
+  <!-- ====================== DOKUMEN (pratinjau & cetak) ====================== -->
+  <section id="doc-wrap" class="doc-wrap" hidden aria-label="Pratinjau RIPLAY Personal">
+    <article class="doc" id="doc"></article>
+  </section>
+
+  <div class="print-blocker" aria-hidden="true">
+    Tidak ada dokumen yang valid untuk dicetak. Lengkapi form dan klik “Buat pratinjau” terlebih dahulu.
+  </div>
+
+  <script src="calc.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
