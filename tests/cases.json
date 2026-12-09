@@ -13,6 +13,7 @@
       "id": "TC01",
       "kategori": "Normal",
       "input": {
+        "dpMode": "rupiah",
         "harga": "285000000",
         "dp": "57000000",
         "pokok": "228000000",
@@ -37,6 +38,7 @@
       "id": "TC02",
       "kategori": "Normal",
       "input": {
+        "dpMode": "rupiah",
         "harga": "178500000",
         "dp": "26775000",
         "pokok": "151725000",
@@ -61,6 +63,7 @@
       "id": "TC03",
       "kategori": "Tenor minimum (12 bulan)",
       "input": {
+        "dpMode": "rupiah",
         "harga": "132000000",
         "dp": "33000000",
         "pokok": "99000000",
@@ -85,6 +88,7 @@
       "id": "TC04",
       "kategori": "Tenor maksimum (60 bulan)",
       "input": {
+        "dpMode": "rupiah",
         "harga": "520000000",
         "dp": "104000000",
         "pokok": "416000000",
@@ -109,6 +113,7 @@
       "id": "TC05",
       "kategori": "Pokok minimum (Rp10.000.000)",
       "input": {
+        "dpMode": "rupiah",
         "harga": "12500000",
         "dp": "2500000",
         "pokok": "10000000",
@@ -133,6 +138,7 @@
       "id": "TC06",
       "kategori": "Pokok maksimum (Rp10.000.000.000)",
       "input": {
+        "dpMode": "rupiah",
         "harga": "12000000000",
         "dp": "2000000000",
         "pokok": "10000000000",
@@ -157,6 +163,7 @@
       "id": "TC07",
       "kategori": "Biaya opsional: semua biaya dan premi 0",
       "input": {
+        "dpMode": "rupiah",
         "harga": "210000000",
         "dp": "42000000",
         "pokok": "168000000",
@@ -179,11 +186,12 @@
     },
     {
       "id": "TC08",
-      "kategori": "Biaya opsional: sebagian 0, DP 0",
+      "kategori": "Biaya opsional: sebagian 0, DP tepat 10%",
       "input": {
+        "dpMode": "rupiah",
         "harga": "345600000",
-        "dp": "0",
-        "pokok": "345600000",
+        "dp": "34560000",
+        "pokok": "311040000",
         "bunga": "12,8",
         "tenor": 36,
         "provisi": "0",
@@ -192,21 +200,22 @@
         "premi": "11230000"
       },
       "expected": {
-        "angsuran": "11612000",
-        "angsuranTerakhir": "11584321",
-        "totalBunga": "72404321",
-        "totalAngsuran": "418004321",
-        "totalDP": "12980000",
-        "totalKeseluruhan": "430984321"
+        "angsuran": "10451000",
+        "angsuranTerakhir": "10417364",
+        "totalBunga": "65162364",
+        "totalAngsuran": "376202364",
+        "totalDP": "47540000",
+        "totalKeseluruhan": "423742364"
       },
       "catatanSelisih": null
     },
     {
       "id": "TC09",
-      "kategori": "Kombinasi batas: bunga 1%, pokok maksimum, tenor 12",
+      "kategori": "Kombinasi batas: bunga 1%, pokok maksimum, tenor 12, DP = batas bawah 10% (dibulatkan ke atas)",
       "input": {
-        "harga": "10250000000",
-        "dp": "250000000",
+        "dpMode": "rupiah",
+        "harga": "11111111112",
+        "dp": "1111111112",
         "pokok": "10000000000",
         "bunga": "1",
         "tenor": 12,
@@ -220,18 +229,19 @@
         "angsuranTerakhir": "837844338",
         "totalBunga": "54249338",
         "totalAngsuran": "10054249338",
-        "totalDP": "250000001",
-        "totalKeseluruhan": "10304249339"
+        "totalDP": "1111111113",
+        "totalKeseluruhan": "11165360451"
       },
       "catatanSelisih": null
     },
     {
       "id": "TC10",
-      "kategori": "Kombinasi batas: bunga 36%, pokok minimum, tenor 60",
+      "kategori": "Kombinasi batas: bunga 36%, pokok mendekati minimum, tenor 60, DP = batas atas 30% (dibulatkan ke bawah)",
       "input": {
-        "harga": "10000000",
-        "dp": "0",
-        "pokok": "10000000",
+        "dpMode": "rupiah",
+        "harga": "14285715",
+        "dp": "4285714",
+        "pokok": "10000001",
         "bunga": "36",
         "tenor": 60,
         "provisi": "0",
@@ -241,11 +251,11 @@
       },
       "expected": {
         "angsuran": "362000",
-        "angsuranTerakhir": "252685",
-        "totalBunga": "11610685",
-        "totalAngsuran": "21610685",
-        "totalDP": "0",
-        "totalKeseluruhan": "21610685"
+        "angsuranTerakhir": "252691",
+        "totalBunga": "11610690",
+        "totalAngsuran": "21610691",
+        "totalDP": "4285714",
+        "totalKeseluruhan": "25896405"
       },
       "catatanSelisih": null
     }

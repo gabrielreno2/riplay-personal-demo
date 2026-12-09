@@ -1,6 +1,6 @@
 # Spesifikasi — Generator RIPLAY Personal KPM (Aplikasi Demo)
 
-Versi 1.0 · 9 Desember 2026
+Versi 1.1 · 9 Desember 2026 (DP Rupiah/Persen 10–30%, pokok otomatis, pemisah ribuan saat diketik)
 
 ## 1. Tujuan dan batasan
 
@@ -28,13 +28,15 @@ Semua isian diketik admin dan wajib diisi.
 | | Alamat | Teks, maks. 200 karakter |
 | | Nomor HP | Diawali `0` atau `+62`, total 9–15 digit |
 | Term final | Harga kendaraan | Rupiah bulat > 0 |
-| | Uang muka (DP) | Rupiah bulat ≥ 0 dan **< harga**. Tanpa minimum persentase |
-| | Pokok pembiayaan | Rupiah bulat, **Rp10.000.000 s.d. Rp10.000.000.000**, dan **wajib = harga − DP** |
+| | Uang muka (DP) | Dua cara pengisian, dipilih admin. **Rupiah:** rupiah bulat yang harus berada di antara **10% dan 30% dari harga** (inklusif; batas bawah dibulatkan ke atas, batas atas ke bawah ke rupiah). **Persen:** **10 s.d. 30**, maks. 2 desimal; DP rupiah = harga × persen, dibulatkan ke **rupiah terdekat** (.5 menjauhi nol). Di mode Persen yang divalidasi adalah persennya |
+| | Pokok pembiayaan | **Terisi otomatis = harga − DP, hanya baca.** Harus **Rp10.000.000 s.d. Rp10.000.000.000**; di luar itu ditolak dengan anjuran menyesuaikan harga atau DP |
 | | Suku bunga efektif | **1% s.d. 36% per tahun**, maks. 4 desimal (koma atau titik). 0% tidak diizinkan |
 | | Tenor | **12, 24, 36, 48, atau 60 bulan** |
 | Biaya awal | Provisi, administrasi, Fidusia, premi asuransi | Rupiah bulat ≥ 0. Tanpa tarif atau persentase bawaan |
 
-Format rupiah yang diterima: `150000000` atau `150.000.000` dengan pengelompokan ribuan yang benar. Koma, desimal, tanda minus, dan pengelompokan yang salah (misalnya `1.5`) ditolak.
+Semua kolom rupiah menampilkan **pemisah ribuan titik saat diketik** (`50000000` → `50.000.000`); posisi kursor dipertahankan, karakter non-digit dibuang, nol di depan dibuang, maksimal 15 digit. Nilai yang dihitung tetap bilangan bulat. **Menempel** teks yang bukan rupiah bulat sah (mis. `1.500,50`) **ditolak**, tidak diubah diam-diam menjadi angka lain; `Rp 2.500.000` diterima.
+
+Mengganti mode DP mengosongkan isian mode lainnya, supaya tidak ada nilai basi.
 
 **Mengapa pokok minimum Rp10.000.000:** karena angsuran dibulatkan ke atas ke Rp1.000, pokok kecil dengan tenor panjang bisa lunas sebelum periode terakhir. Scan analitis menunjukkan kegagalan terjadi pada pokok sampai sekitar Rp4,4 juta (tenor 36–60 bulan). Batas Rp10 juta memberi margin lebih dari 2× sehingga pengaman di §3.6 tidak terpicu oleh input yang valid.
 
@@ -62,7 +64,7 @@ Notasi: P = pokok, n = tenor (bulan), r = bunga efektif per tahun ÷ 12.
 | Kepala | Judul RIPLAY Versi Personal, penerbit fiktif, nomor register, tanggal dokumen |
 | Data Konsumen | Nama, NIK, alamat, nomor HP |
 | Informasi Produk | Nama produk (KPM demo), mata uang, metode bunga |
-| Rincian Pembiayaan | Harga kendaraan, DP, pokok, suku bunga efektif, tenor, angsuran per bulan (plus angsuran terakhir bila berbeda) |
+| Rincian Pembiayaan | Harga kendaraan, DP (di mode Persen ditambah keterangan "x% dari harga kendaraan"), pokok, suku bunga efektif, tenor, angsuran per bulan (plus angsuran terakhir bila berbeda) |
 | Pembayaran Pertama | DP, provisi, administrasi, Fidusia, premi, **Total DP** |
 | Ringkasan Kewajiban | **Total bunga**, **Total angsuran**, **Total pembayaran keseluruhan**, dengan catatan kaki definisi |
 | Jadwal Angsuran | Ke-, angsuran, pokok, bunga, sisa pokok; baris total di akhir tabel |
@@ -89,7 +91,8 @@ Notasi: P = pokok, n = tenor (bulan), r = bunga efektif per tahun ÷ 12.
 |---|---|---|
 | Unit — pembulatan | Kelipatan Rp1.000 persis (tidak berubah), sedikit di atas kelipatan, .5 menjauhi nol, bilangan negatif | `tests/calc.unit.test.cjs` |
 | Unit — titik .5 | Pokok Rp100.000.050 @12% → bunga bulan ke-1 Rp1.000.000,5 → Rp1.000.001 | idem |
-| Unit — penolakan | Pokok ≠ harga − DP, bunga 0% / < 1% / > 36% / 5 desimal, tenor tidak valid, nilai negatif/desimal, DP ≥ harga, pokok di luar rentang | idem |
+| Unit — penolakan | DP rupiah 0 / Rp1 di bawah 10% / Rp1 di atas 30% / = harga; DP persen < 10, > 30, 3 desimal; pokok hasil hitung di luar rentang; cek silang pokok; bunga 0% / < 1% / > 36% / 5 desimal; tenor tidak valid; nilai negatif/desimal; harga 0 atau > 15 digit | idem |
+| Unit — DP & format | DP persen → rupiah (termasuk tepat .5), rentang DP rupiah (ceil/floor), format ribuan saat diketik termasuk posisi kursor | idem |
 | Properti | 3.000 input acak dalam rentang valid: angsuran kelipatan Rp1.000, invarian, pengaman, pembanding PMT floating point | idem |
 | End-to-end | 10 test case dari matriks pemilik template; hasil yang diharapkan diisi dari Excel | `tests/cases.json`, `tests/TEST-CASES.md` |
 

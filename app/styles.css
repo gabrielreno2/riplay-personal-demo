@@ -12,6 +12,7 @@
 }
 
 * { box-sizing: border-box; }
+[hidden] { display: none !important; }
 
 body {
   margin: 0;
@@ -57,6 +58,14 @@ input, select {
 }
 input:focus, select:focus { outline: 2px solid var(--accent); outline-offset: 1px; }
 [aria-invalid="true"] { border-color: var(--danger-ink); background: var(--danger-bg); }
+.field { display: flex; flex-direction: column; gap: 6px; font-size: .92rem; }
+.field-label { font-weight: 500; }
+.seg { display: inline-flex; gap: 0; border: 1px solid var(--line); border-radius: 6px; overflow: hidden; width: max-content; }
+.seg-opt { flex-direction: row; align-items: center; gap: 6px; padding: 4px 12px; cursor: pointer; font-weight: 500; }
+.seg-opt + .seg-opt { border-left: 1px solid var(--line); }
+.seg-opt:has(input:checked) { background: var(--accent); color: #fff; }
+input.readonly, input[readonly] { background: var(--soft); color: var(--ink); font-weight: 600; cursor: default; }
+input.rupiah, input[name="pokok"] { font-variant-numeric: tabular-nums; }
 .hint { color: var(--muted); font-size: .82rem; font-weight: 400; margin: 0 0 8px; }
 label .hint { margin: 0; }
 .field-error { color: var(--danger-ink); font-size: .82rem; font-weight: 500; }

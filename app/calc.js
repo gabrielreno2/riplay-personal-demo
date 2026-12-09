@@ -41,7 +41,11 @@
     tenorOptions: Object.freeze([12, 24, 36, 48, 60]),
     pokokMin: 10000000n,                 // Rp10.000.000
     pokokMax: 10000000000n,              // Rp10.000.000.000
-    roundingUnit: 1000n                  // angsuran dibulatkan ke atas ke Rp1.000
+    roundingUnit: 1000n,                 // angsuran dibulatkan ke atas ke Rp1.000
+    dpMinUnits: 10n * RATE_SCALE,        // DP minimal 10% dari harga
+    dpMaxUnits: 30n * RATE_SCALE,        // DP maksimal 30% dari harga
+    dpPercentMaxDecimals: 2,
+    rupiahMaxDigits: 15
   });
   // Penyebut r bulanan: 100 (persen) x 10.000 (unit) x 12 (bulan)
   var MONTHLY_DEN = 100n * RATE_SCALE * 12n; // 12.000.000
@@ -116,22 +120,75 @@
    * atau null jika format tidak valid. Batas nilai dicek di validateInput.
    */
   function parseRatePercent(text) {
+    return parsePercent(text, 4);
+  }
+
+  /**
+   * Parse persen dengan maksimal `maxDecimals` desimal (koma atau titik).
+   * Hasil dalam unit 0,0001% (1% = 10.000) sebagai BigInt, atau null.
+   */
+  function parsePercent(text, maxDecimals) {
     if (typeof text !== 'string') return null;
     var s = text.trim().replace(/%$/, '').trim();
-    var m = /^(\d{1,3})(?:[.,](\d{1,4}))?$/.exec(s);
+    var re = new RegExp('^(\\d{1,3})(?:[.,](\\d{1,' + maxDecimals + '}))?$');
+    var m = re.exec(s);
     if (!m) return null;
     var whole = BigInt(m[1]);
     var frac = (m[2] || '').padEnd(4, '0');
     return whole * RATE_SCALE + BigInt(frac);
   }
 
+  /** DP dalam rupiah dari persen: harga x persen, dibulatkan ke Rp1 terdekat (.5 menjauhi nol). */
+  function dpFromPercent(harga, pctUnits) {
+    assertBig(harga, 'harga'); assertBig(pctUnits, 'pctUnits');
+    return roundHalfAwayFromZero(harga * pctUnits, 100n * RATE_SCALE);
+  }
+
+  /**
+   * Rentang DP rupiah yang sah untuk suatu harga: 10% s.d. 30% (inklusif).
+   * min dibulatkan ke atas, max ke bawah, sehingga min/max sendiri selalu sah.
+   */
+  function dpRupiahRange(harga) {
+    assertBig(harga, 'harga');
+    return {
+      min: ceilDiv(harga * LIMITS.dpMinUnits, 100n * RATE_SCALE),
+      max: floorDiv(harga * LIMITS.dpMaxUnits, 100n * RATE_SCALE)
+    };
+  }
+
+  /**
+   * Format teks isian rupiah saat diketik: hanya digit, nol di depan dibuang,
+   * pemisah ribuan titik. Posisi kursor dipertahankan berdasarkan jumlah digit
+   * di kiri kursor. Hasil: { value, caret }.
+   */
+  function formatRupiahTyping(text, caret) {
+    text = String(text == null ? '' : text);
+    if (caret == null || caret > text.length) caret = text.length;
+    var digitsBefore = text.slice(0, caret).replace(/\D/g, '').length;
+    var digits = text.replace(/\D/g, '');
+    var stripped = digits.replace(/^0+(?=\d)/, '');
+    digitsBefore = Math.max(0, digitsBefore - (digits.length - stripped.length));
+    stripped = stripped.slice(0, LIMITS.rupiahMaxDigits);
+    digitsBefore = Math.min(digitsBefore, stripped.length);
+    var value = groupThousands(stripped);
+    var pos = 0, seen = 0;
+    while (pos < value.length && seen < digitsBefore) {
+      if (/\d/.test(value[pos])) seen++;
+      pos++;
+    }
+    return { value: value, caret: pos };
+  }
+
   // ---------------------------------------------------------------------
   // Validasi
   // ---------------------------------------------------------------------
   /**
-   * raw: { harga, dp, pokok, bunga, tenor, provisi, administrasi, fidusia, premi }
-   * semua berupa string (seperti diketik admin). tenor boleh string/number.
-   * Hasil: { ok: true, value: {...BigInt/Number} } atau { ok: false, errors: {field: pesan} }
+   * raw: { harga, dpMode, dp, dpPersen, bunga, tenor, provisi, administrasi, fidusia, premi, pokok? }
+   *   dpMode: 'rupiah' (default) -> DP dari raw.dp; 'persen' -> DP dari raw.dpPersen.
+   *   pokok selalu dihitung = harga - DP. Jika raw.pokok diisi (mis. di test
+   *   case), nilainya harus sama dengan hasil hitung (cek silang).
+   * Semua berupa string seperti diketik admin. tenor boleh string/number.
+   * Hasil: { ok: true, value: {...} } atau { ok: false, errors: {field: pesan} }
    */
   function validateInput(raw) {
     var errors = {};
@@ -141,13 +198,64 @@
       var x = parseRupiah(raw[field] == null ? '' : String(raw[field]));
       if (x === null) {
         errors[field] = label + ' wajib diisi dengan rupiah bulat (contoh: 150000000 atau 150.000.000).';
+      } else if (x.toString().length > LIMITS.rupiahMaxDigits) {
+        errors[field] = label + ' maksimal ' + LIMITS.rupiahMaxDigits + ' digit.';
+        x = null;
       }
       v[field] = x;
     }
 
     rupiah('harga', 'Harga kendaraan');
-    rupiah('dp', 'Uang muka (DP)');
-    rupiah('pokok', 'Pokok pembiayaan');
+    if (v.harga !== null && v.harga <= 0n) {
+      errors.harga = 'Harga kendaraan harus lebih dari 0.';
+    }
+
+    // ---- Uang muka: mode Rupiah atau Persen
+    var mode = raw.dpMode == null || raw.dpMode === '' ? 'rupiah' : String(raw.dpMode);
+    v.dpMode = mode;
+    v.dpPersenUnits = null;
+    v.dp = null;
+    if (mode === 'persen') {
+      var pct = parsePercent(raw.dpPersen == null ? '' : String(raw.dpPersen), LIMITS.dpPercentMaxDecimals);
+      if (pct === null) {
+        errors.dpPersen = 'DP persen wajib diisi, maksimal 2 desimal (contoh: 20 atau 15,5).';
+      } else if (pct < LIMITS.dpMinUnits || pct > LIMITS.dpMaxUnits) {
+        errors.dpPersen = 'DP persen harus antara 10% dan 30% dari harga kendaraan.';
+      } else {
+        v.dpPersenUnits = pct;
+        if (v.harga !== null && !errors.harga) v.dp = dpFromPercent(v.harga, pct);
+      }
+    } else if (mode === 'rupiah') {
+      rupiah('dp', 'Uang muka (DP)');
+      if (v.dp !== null && v.harga !== null && !errors.harga) {
+        var range = dpRupiahRange(v.harga);
+        if (v.dp < range.min || v.dp > range.max) {
+          errors.dp = 'Uang muka harus antara 10% dan 30% dari harga kendaraan, yaitu ' +
+            formatRupiah(range.min) + ' s.d. ' + formatRupiah(range.max) + '.';
+          v.dp = null;
+        }
+      }
+    } else {
+      errors.dpMode = 'Pilih cara pengisian DP: Rupiah atau Persen.';
+    }
+
+    // ---- Pokok: selalu harga - DP (hanya baca di layar)
+    v.pokok = null;
+    if (v.harga !== null && v.dp !== null && !errors.harga && !errors.dp && !errors.dpPersen) {
+      var pokok = v.harga - v.dp;
+      if (pokok < LIMITS.pokokMin || pokok > LIMITS.pokokMax) {
+        errors.pokok = 'Pokok pembiayaan (harga − DP) = ' + formatRupiah(pokok) +
+          '; harus antara Rp10.000.000 dan Rp10.000.000.000. Sesuaikan harga atau DP.';
+      } else if (raw.pokok != null && String(raw.pokok).trim() !== '') {
+        var given = parseRupiah(String(raw.pokok));
+        if (given === null || given !== pokok) {
+          errors.pokok = 'Pokok pembiayaan harus sama dengan harga kendaraan dikurangi uang muka (' +
+            formatRupiah(pokok) + ').';
+        }
+      }
+      if (!errors.pokok) v.pokok = pokok;
+    }
+
     rupiah('provisi', 'Biaya provisi');
     rupiah('administrasi', 'Biaya administrasi');
     rupiah('fidusia', 'Biaya Fidusia');
@@ -167,22 +275,6 @@
       errors.tenor = 'Tenor harus 12, 24, 36, 48, atau 60 bulan.';
     }
     v.tenor = tenor;
-
-    if (v.harga !== null && v.harga <= 0n && !errors.harga) {
-      errors.harga = 'Harga kendaraan harus lebih dari 0.';
-    }
-    if (v.harga !== null && v.dp !== null && !errors.dp && v.dp >= v.harga) {
-      errors.dp = 'Uang muka harus lebih kecil dari harga kendaraan.';
-    }
-    if (v.pokok !== null && !errors.pokok) {
-      if (v.pokok < LIMITS.pokokMin || v.pokok > LIMITS.pokokMax) {
-        errors.pokok = 'Pokok pembiayaan harus antara Rp10.000.000 dan Rp10.000.000.000.';
-      } else if (v.harga !== null && v.dp !== null && !errors.harga && !errors.dp &&
-                 v.pokok !== v.harga - v.dp) {
-        errors.pokok = 'Pokok pembiayaan harus sama dengan harga kendaraan dikurangi uang muka (' +
-          formatRupiah(v.harga - v.dp) + ').';
-      }
-    }
 
     if (Object.keys(errors).length) return { ok: false, errors: errors };
     return { ok: true, value: v };
@@ -304,7 +396,7 @@
     return (neg ? '-Rp' : 'Rp') + s;
   }
 
-  /** rateUnits -> "14,75%" (desimal nol di belakang dibuang). */
+  /** unit 0,0001% -> "14,75%" (desimal nol di belakang dibuang). */
   function formatRate(units) {
     assertBig(units, 'units');
     var whole = units / RATE_SCALE;
@@ -321,6 +413,10 @@
     roundUpToUnit: roundUpToUnit,
     parseRupiah: parseRupiah,
     parseRatePercent: parseRatePercent,
+    parsePercent: parsePercent,
+    dpFromPercent: dpFromPercent,
+    dpRupiahRange: dpRupiahRange,
+    formatRupiahTyping: formatRupiahTyping,
     validateInput: validateInput,
     exactPmt: exactPmt,
     regularInstallment: regularInstallment,

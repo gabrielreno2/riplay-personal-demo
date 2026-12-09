@@ -86,9 +86,84 @@
   function resetAll() {
     form.reset();
     form.elements.tanggal.value = todayISO();
+    applyDpMode();
+    updateDerived();
     clearErrors();
     clearDoc();
   }
+
+  // ------------------------------------------- format ribuan & isian turunan
+  function dpMode() {
+    var checked = form.querySelector('input[name="dpMode"]:checked');
+    return checked ? checked.value : 'rupiah';
+  }
+
+  /** Tampilkan field DP sesuai mode; field mode lain dikosongkan agar tidak ada nilai basi. */
+  function applyDpMode() {
+    var persen = dpMode() === 'persen';
+    document.getElementById('dp-rupiah-wrap').hidden = persen;
+    document.getElementById('dp-persen-wrap').hidden = !persen;
+    form.elements.dp.required = !persen;
+    form.elements.dpPersen.required = persen;
+    if (persen) form.elements.dp.value = ''; else form.elements.dpPersen.value = '';
+  }
+
+  /** Isi pokok otomatis (harga − DP) dan petunjuk DP. Validasi penuh tetap saat "Buat pratinjau". */
+  function updateDerived() {
+    var hint = document.getElementById('dp-hint');
+    var harga = C.parseRupiah(val('harga'));
+    var dp = null;
+    if (harga !== null && harga > 0n) {
+      var range = C.dpRupiahRange(harga);
+      if (dpMode() === 'persen') {
+        var pct = C.parsePercent(val('dpPersen'), C.LIMITS.dpPercentMaxDecimals);
+        if (pct !== null && pct >= C.LIMITS.dpMinUnits && pct <= C.LIMITS.dpMaxUnits) {
+          dp = C.dpFromPercent(harga, pct);
+          hint.textContent = 'DP = ' + C.formatRupiah(dp) + ' (dibulatkan ke rupiah terdekat). Rentang 10% s.d. 30%.';
+        } else {
+          hint.textContent = '10% s.d. 30% dari harga kendaraan, maksimal 2 desimal.';
+        }
+      } else {
+        dp = C.parseRupiah(val('dp'));
+        hint.textContent = 'Rentang yang sah: ' + C.formatRupiah(range.min) + ' s.d. ' +
+          C.formatRupiah(range.max) + ' (10%–30% dari harga).';
+      }
+    } else {
+      hint.textContent = '10% s.d. 30% dari harga kendaraan.';
+    }
+    form.elements.pokok.value = (harga !== null && dp !== null && dp < harga)
+      ? C.formatRupiah(harga - dp).replace(/^Rp/, '') : '';
+  }
+
+  function onRupiahInput(e) {
+    var input = e.target;
+    var res = C.formatRupiahTyping(input.value, input.selectionStart);
+    if (res.value !== input.value) {
+      input.value = res.value;
+      input.setSelectionRange(res.caret, res.caret);
+    }
+  }
+
+  /**
+   * Menempel teks: hanya diterima jika memang rupiah bulat yang sah
+   * ("50000000", "50.000.000", "Rp 50.000.000"). Teks seperti "1.500,50" ditolak
+   * agar tidak diam-diam berubah menjadi angka lain.
+   */
+  function onRupiahPaste(e) {
+    var text = (e.clipboardData || window.clipboardData).getData('text');
+    if (C.parseRupiah(text) === null) {
+      e.preventDefault();
+      var input = e.target;
+      input.setAttribute('aria-invalid', 'true');
+      statusEl.textContent = 'Teks yang ditempel bukan rupiah bulat yang sah ("' + text.slice(0, 30) +
+        '"). Ketik ulang angkanya tanpa desimal.';
+    }
+  }
+
+  Array.prototype.forEach.call(form.querySelectorAll('input.rupiah'), function (input) {
+    input.addEventListener('input', onRupiahInput);
+    input.addEventListener('paste', onRupiahPaste);
+  });
 
   // ------------------------------------------------------------ validation
   function validateMeta() {
@@ -108,7 +183,7 @@
     var keys = Object.keys(errors);
     keys.forEach(function (k) {
       var field = form.elements[k];
-      if (!field) return;
+      if (!field || !field.parentNode) return;
       field.setAttribute('aria-invalid', 'true');
       field.parentNode.appendChild(el('small', { class: 'field-error' }, [errors[k]]));
     });
@@ -119,7 +194,7 @@
     errorsBox.appendChild(ul);
     errorsBox.hidden = false;
     var first = form.elements[keys[0]];
-    if (first && first.focus) first.focus();
+    if (first && first.focus && !first.readOnly) first.focus();
   }
 
   // -------------------------------------------------------------- document
@@ -172,7 +247,8 @@
     var angsuranText = R(res.angsuran);
     var rincian = [
       ['Harga kendaraan', R(v.harga)],
-      ['Uang muka (DP)', R(v.dp)],
+      ['Uang muka (DP)', R(v.dp) + (v.dpMode === 'persen'
+        ? ' (' + C.formatRate(v.dpPersenUnits) + ' dari harga kendaraan)' : '')],
       ['Pokok pembiayaan', R(v.pokok)],
       ['Suku bunga efektif', C.formatRate(v.rateUnits) + ' per tahun'],
       ['Jangka waktu (tenor)', v.tenor + ' bulan'],
@@ -245,7 +321,7 @@
 
     var metaErrors = validateMeta();
     var calc = C.validateInput({
-      harga: val('harga'), dp: val('dp'), pokok: val('pokok'), bunga: val('bunga'),
+      harga: val('harga'), dpMode: dpMode(), dp: val('dp'), dpPersen: val('dpPersen'), bunga: val('bunga'),
       tenor: val('tenor'), provisi: val('provisi'), administrasi: val('administrasi'),
       fidusia: val('fidusia'), premi: val('premi')
     });
@@ -274,6 +350,13 @@
       hp: val('hp').trim()
     }, res);
     docWrap.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  });
+
+  Array.prototype.forEach.call(form.querySelectorAll('input[name="dpMode"]'), function (r) {
+    r.addEventListener('change', function () { applyDpMode(); updateDerived(); });
+  });
+  ['harga', 'dp', 'dpPersen'].forEach(function (n) {
+    form.elements[n].addEventListener('input', updateDerived);
   });
 
   // Setiap perubahan isian membatalkan pratinjau: tidak ada angka basi yang bisa tercetak.

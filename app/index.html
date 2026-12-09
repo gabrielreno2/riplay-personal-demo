@@ -59,17 +59,28 @@
 
       <fieldset>
         <legend>Term pembiayaan final</legend>
-        <p class="hint">Isi angka final yang sudah disetujui. Rupiah bulat, boleh memakai titik pemisah ribuan.</p>
+        <p class="hint">Isi angka final yang sudah disetujui. Rupiah bulat; pemisah ribuan muncul otomatis saat diketik.</p>
         <div class="grid">
           <label>Harga kendaraan (Rp)
-            <input name="harga" type="text" inputmode="numeric" required>
+            <input name="harga" type="text" inputmode="numeric" class="rupiah" required>
           </label>
-          <label>Uang muka / DP (Rp)
-            <input name="dp" type="text" inputmode="numeric" required>
-          </label>
-          <label>Pokok pembiayaan (Rp)
-            <input name="pokok" type="text" inputmode="numeric" required>
-            <small class="hint">Harus = harga − DP. Rp10.000.000 s.d. Rp10.000.000.000.</small>
+          <div class="field">
+            <span class="field-label" id="dp-label">Uang muka / DP</span>
+            <div class="seg" role="radiogroup" aria-labelledby="dp-label">
+              <label class="seg-opt"><input type="radio" name="dpMode" value="rupiah" checked> Rupiah</label>
+              <label class="seg-opt"><input type="radio" name="dpMode" value="persen"> Persen</label>
+            </div>
+            <label id="dp-rupiah-wrap">DP (Rp)
+              <input name="dp" type="text" inputmode="numeric" class="rupiah" required>
+            </label>
+            <label id="dp-persen-wrap" hidden>DP (% dari harga kendaraan)
+              <input name="dpPersen" type="text" inputmode="decimal" maxlength="6">
+            </label>
+            <small class="hint" id="dp-hint">10% s.d. 30% dari harga kendaraan.</small>
+          </div>
+          <label>Pokok pembiayaan (Rp) — otomatis
+            <input name="pokok" type="text" readonly tabindex="-1" class="readonly" aria-describedby="pokok-hint">
+            <small class="hint" id="pokok-hint">Harga − DP. Harus Rp10.000.000 s.d. Rp10.000.000.000.</small>
           </label>
           <label>Suku bunga efektif (% per tahun)
             <input name="bunga" type="text" inputmode="decimal" required>
@@ -93,16 +104,16 @@
         <p class="hint">Isi 0 jika tidak dikenakan.</p>
         <div class="grid">
           <label>Biaya provisi (Rp)
-            <input name="provisi" type="text" inputmode="numeric" required>
+            <input name="provisi" type="text" inputmode="numeric" class="rupiah" required>
           </label>
           <label>Biaya administrasi (Rp)
-            <input name="administrasi" type="text" inputmode="numeric" required>
+            <input name="administrasi" type="text" inputmode="numeric" class="rupiah" required>
           </label>
           <label>Biaya Fidusia (Rp)
-            <input name="fidusia" type="text" inputmode="numeric" required>
+            <input name="fidusia" type="text" inputmode="numeric" class="rupiah" required>
           </label>
           <label>Premi asuransi kendaraan (Rp)
-            <input name="premi" type="text" inputmode="numeric" required>
+            <input name="premi" type="text" inputmode="numeric" class="rupiah" required>
           </label>
         </div>
       </fieldset>

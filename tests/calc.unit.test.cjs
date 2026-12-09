@@ -90,19 +90,29 @@ test('parseRatePercent: koma/titik desimal, maksimal 4 desimal', () => {
 });
 
 // ---------------------------------------------------------------- validasi
+// Basis valid: harga 200 jt, DP 20% (Rp40 jt), pokok otomatis 160 jt.
 const VALID = {
-  harga: '200000000', dp: '40000000', pokok: '160000000', bunga: '15', tenor: 36,
+  harga: '200000000', dpMode: 'rupiah', dp: '40000000', bunga: '15', tenor: 36,
   provisi: '1000000', administrasi: '500000', fidusia: '100000', premi: '3000000'
 };
 function withOverride(o) { return Object.assign({}, VALID, o); }
 
-test('validasi: input dasar valid', () => {
-  assert.equal(C.validateInput(VALID).ok, true);
+test('validasi: input dasar valid; pokok dihitung = harga - DP', () => {
+  const r = C.validateInput(VALID);
+  assert.equal(r.ok, true);
+  assert.equal(r.value.pokok, 160000000n);
+  assert.equal(r.value.dp, 40000000n);
+});
+
+test('validasi: pokok yang ikut dikirim harus sama dengan harga - DP (cek silang)', () => {
+  assert.equal(C.validateInput(withOverride({ pokok: '160.000.000' })).ok, true);
+  const r = C.validateInput(withOverride({ pokok: '160000001' }));
+  assert.equal(r.ok, false);
+  assert.ok(r.errors.pokok);
 });
 
 test('validasi menolak input yang salah', () => {
   const cases = [
-    [{ pokok: '160000001' }, 'pokok', 'pokok != harga - DP'],
     [{ bunga: '0' }, 'bunga', 'bunga 0%'],
     [{ bunga: '0,9999' }, 'bunga', 'bunga di bawah 1%'],
     [{ bunga: '36,0001' }, 'bunga', 'bunga di atas 36%'],
@@ -113,26 +123,107 @@ test('validasi menolak input yang salah', () => {
     [{ tenor: '' }, 'tenor', 'tenor kosong'],
     [{ provisi: '-1' }, 'provisi', 'biaya negatif'],
     [{ premi: '100,5' }, 'premi', 'premi desimal'],
-    [{ dp: '200000000', pokok: '0' }, 'dp', 'DP = harga'],
-    [{ dp: '250000000' }, 'dp', 'DP > harga'],
-    [{ harga: '19999999', dp: '10000000', pokok: '9999999' }, 'pokok', 'pokok di bawah minimum'],
-    [{ harga: '10000000001', dp: '0', pokok: '10000000001' }, 'pokok', 'pokok di atas maksimum'],
-    [{ harga: '' }, 'harga', 'harga kosong']
+    [{ harga: '' }, 'harga', 'harga kosong'],
+    [{ harga: '0' }, 'harga', 'harga 0'],
+    [{ harga: '1000000000000000' }, 'harga', 'harga 16 digit'],
+    // DP rupiah di luar 10%-30%
+    [{ dp: '0' }, 'dp', 'DP 0'],
+    [{ dp: '19999999' }, 'dp', 'DP Rp1 di bawah 10%'],
+    [{ dp: '60000001' }, 'dp', 'DP Rp1 di atas 30%'],
+    [{ dp: '200000000' }, 'dp', 'DP = harga'],
+    [{ dp: '' }, 'dp', 'DP kosong'],
+    // DP persen
+    [{ dpMode: 'persen', dpPersen: '9,99' }, 'dpPersen', 'DP persen di bawah 10'],
+    [{ dpMode: 'persen', dpPersen: '30,01' }, 'dpPersen', 'DP persen di atas 30'],
+    [{ dpMode: 'persen', dpPersen: '15,555' }, 'dpPersen', 'DP persen 3 desimal'],
+    [{ dpMode: 'persen', dpPersen: '' }, 'dpPersen', 'DP persen kosong'],
+    [{ dpMode: 'lain' }, 'dpMode', 'mode DP tidak dikenal'],
+    // Pokok hasil hitung di luar rentang
+    [{ harga: '12000000', dp: '2400000' }, 'pokok', 'pokok 9,6 jt < minimum'],
+    [{ harga: '15000000000', dp: '3000000000' }, 'pokok', 'pokok 12 M > maksimum']
   ];
   for (const [o, field, label] of cases) {
     const r = C.validateInput(withOverride(o));
     assert.equal(r.ok, false, `seharusnya ditolak: ${label}`);
-    assert.ok(r.errors[field], `pesan error di field ${field}: ${label}`);
+    assert.ok(r.errors[field], `pesan error di field ${field}: ${label} -> ${JSON.stringify(r.errors)}`);
   }
+});
+
+test('pesan DP rupiah di luar rentang menyebut batas rupiahnya', () => {
+  const r = C.validateInput(withOverride({ dp: '10000000' }));
+  assert.match(r.errors.dp, /Rp20\.000\.000 s\.d\. Rp60\.000\.000/);
 });
 
 test('validasi menerima batas persis', () => {
   assert.equal(C.validateInput(withOverride({ bunga: '1' })).ok, true);
   assert.equal(C.validateInput(withOverride({ bunga: '36' })).ok, true);
-  assert.equal(C.validateInput(withOverride({ harga: '10000000', dp: '0', pokok: '10000000' })).ok, true);
-  assert.equal(C.validateInput(withOverride({ harga: '10000000000', dp: '0', pokok: '10000000000' })).ok, true);
+  assert.equal(C.validateInput(withOverride({ dp: '20000000' })).ok, true, 'DP tepat 10%');
+  assert.equal(C.validateInput(withOverride({ dp: '60000000' })).ok, true, 'DP tepat 30%');
+  assert.equal(C.validateInput(withOverride({ dp: '20.000.000' })).ok, true, 'DP dengan titik');
+  assert.equal(C.validateInput(withOverride({ dpMode: 'persen', dpPersen: '10' })).ok, true);
+  assert.equal(C.validateInput(withOverride({ dpMode: 'persen', dpPersen: '30' })).ok, true);
+  assert.equal(C.validateInput(withOverride({ dpMode: 'persen', dpPersen: '15,25' })).ok, true);
+  // pokok tepat minimum dan maksimum
+  assert.equal(C.validateInput(withOverride({ harga: '12500000', dp: '2500000' })).value.pokok, 10000000n);
+  assert.equal(C.validateInput(withOverride({ harga: '12500000000', dp: '2500000000' })).value.pokok, 10000000000n);
   for (const t of [12, 24, 36, 48, 60, '60']) {
     assert.equal(C.validateInput(withOverride({ tenor: t })).ok, true, `tenor ${t}`);
+  }
+});
+
+test('mode DP rupiah tidak terpengaruh isian persen, dan sebaliknya', () => {
+  assert.equal(C.validateInput(withOverride({ dpPersen: '99' })).ok, true);
+  const r = C.validateInput(withOverride({ dpMode: 'persen', dpPersen: '25', dp: '1' }));
+  assert.equal(r.ok, true);
+  assert.equal(r.value.dp, 50000000n);
+});
+
+// ------------------------------------------------------------- DP & rentang
+test('dpFromPercent: pembulatan ke rupiah terdekat, .5 menjauhi nol', () => {
+  // 20% x 200.000.000 = 40.000.000 (bulat)
+  assert.equal(C.dpFromPercent(200000000n, C.parsePercent('20', 2)), 40000000n);
+  // 15% x 12.345.671 = 1.851.850,65 -> 1.851.851
+  assert.equal(C.dpFromPercent(12345671n, C.parsePercent('15', 2)), 1851851n);
+  // 10% x 12.345.675 = 1.234.567,5 -> 1.234.568 (tepat .5, menjauhi nol)
+  assert.equal(C.dpFromPercent(12345675n, C.parsePercent('10', 2)), 1234568n);
+  // 10% x 12.345.674 = 1.234.567,4 -> 1.234.567
+  assert.equal(C.dpFromPercent(12345674n, C.parsePercent('10', 2)), 1234567n);
+  // 12,5% x 100.000.003 = 12.500.000,375 -> 12.500.000
+  assert.equal(C.dpFromPercent(100000003n, C.parsePercent('12,5', 2)), 12500000n);
+});
+
+test('dpRupiahRange: batas 10% dibulatkan ke atas, 30% ke bawah', () => {
+  assert.deepEqual(C.dpRupiahRange(200000000n), { min: 20000000n, max: 60000000n });
+  // harga 12.345.675: 10% = 1.234.567,5 -> min 1.234.568; 30% = 3.703.702,5 -> max 3.703.702
+  assert.deepEqual(C.dpRupiahRange(12345675n), { min: 1234568n, max: 3703702n });
+});
+
+test('parsePercent DP: maksimal 2 desimal', () => {
+  assert.equal(C.parsePercent('15,25', 2), 152500n);
+  assert.equal(C.parsePercent('15.5', 2), 155000n);
+  assert.equal(C.parsePercent('15,255', 2), null);
+});
+
+// --------------------------------------------------------- format ribuan
+test('formatRupiahTyping: pemisah ribuan saat diketik', () => {
+  const f = (t, c) => C.formatRupiahTyping(t, c);
+  assert.deepEqual(f('50000000'), { value: '50.000.000', caret: 10 });
+  assert.equal(f('').value, '');
+  assert.equal(f('0').value, '0');
+  assert.equal(f('000123').value, '123');
+  assert.equal(f('1234').value, '1.234');
+  assert.equal(f('Rp 1.2a34').value, '1.234');
+  assert.equal(f('1234567890123456789').value, '123.456.789.012.345', 'dipotong ke 15 digit');
+  // Kursor tetap di belakang digit yang sama.
+  // Ketik "5" setelah "1.2" pada "1.234": teks "1.2534", kursor 4 (di belakang "125")
+  // -> "12.534", kursor tetap di belakang "125" = posisi 4.
+  assert.deepEqual(f('1.2534', 4), { value: '12.534', caret: 4 });
+  // Setelah menghapus satu digit: teks "12.34", kursor 2 (di belakang "12")
+  // -> "1.234", kursor tetap di belakang "12" = posisi 3.
+  assert.deepEqual(f('12.34', 2), { value: '1.234', caret: 3 });
+  // Nilai hasil format selalu bisa dibaca kembali oleh parseRupiah
+  for (const t of ['1', '12', '123', '1234', '12345678', '999999999999999']) {
+    assert.equal(C.parseRupiah(f(t).value), BigInt(t));
   }
 });
 
